@@ -56,6 +56,7 @@ private:
     virtual void search_engine_settings_changed() override { broadcast_settings_change(); }
     virtual void autoplay_settings_changed() override { broadcast_settings_change(); }
     virtual void global_privacy_control_changed() override { broadcast_settings_change(); }
+    virtual void auto_clear_browsing_data_settings_changed() override { broadcast_settings_change(); }
     virtual void crash_report_sending_changed() override { broadcast_settings_change(); }
     virtual void crash_reports_changed() override;
     virtual void dns_settings_changed() override { broadcast_settings_change(); }
@@ -100,6 +101,7 @@ private:
     void estimate_browsing_data_sizes(JsonValue const&);
     void clear_browsing_data(JsonValue const&);
     void set_global_privacy_control(JsonValue const&);
+    void set_auto_clear_browsing_data_interval(JsonValue const&);
     void load_passkeys();
     void send_passkeys();
     void remove_passkey(JsonValue const&);

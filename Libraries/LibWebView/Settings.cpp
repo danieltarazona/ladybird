@@ -87,6 +87,7 @@ static constexpr auto SITE_SETTING_SITE_FILTERS_KEY = "siteFilters"sv;
 static constexpr auto AUTOPLAY_KEY = "autoplay"sv;
 
 static constexpr auto GLOBAL_PRIVACY_CONTROL_KEY = "globalPrivacyControl"sv;
+static constexpr auto AUTO_CLEAR_BROWSING_DATA_INTERVAL_SECONDS_KEY = "autoClearBrowsingDataIntervalSeconds"sv;
 static constexpr auto CRASH_REPORT_SENDING_KEY = "crashReportSending"sv;
 
 static constexpr auto BACKGROUND_NETWORKING_KEY = "backgroundNetworking"sv;
@@ -556,6 +557,9 @@ void Settings::load_from_json(JsonValue const& json_value)
     if (auto global_privacy_control = json.get_bool(GLOBAL_PRIVACY_CONTROL_KEY); global_privacy_control.has_value())
         m_global_privacy_control = *global_privacy_control ? GlobalPrivacyControl::Yes : GlobalPrivacyControl::No;
 
+    if (auto auto_clear_interval = json.get_u64(AUTO_CLEAR_BROWSING_DATA_INTERVAL_SECONDS_KEY); auto_clear_interval.has_value())
+        m_auto_clear_browsing_data_interval_seconds = *auto_clear_interval;
+
     if (auto crash_report_sending = json.get_string(CRASH_REPORT_SENDING_KEY); crash_report_sending.has_value())
         m_crash_report_sending = crash_report_sending_from_string(*crash_report_sending);
 
@@ -668,6 +672,7 @@ void Settings::replace_with_json(JsonValue const& json, PersistChange persist_ch
     auto search_engine_settings_changed = changed(SEARCH_ENGINE_KEY);
     auto autoplay_settings_changed = changed(AUTOPLAY_KEY);
     auto global_privacy_control_changed = changed(GLOBAL_PRIVACY_CONTROL_KEY);
+    auto auto_clear_browsing_data_settings_changed = changed(AUTO_CLEAR_BROWSING_DATA_INTERVAL_SECONDS_KEY);
     auto crash_report_sending_changed = changed(CRASH_REPORT_SENDING_KEY);
     auto dns_settings_changed = changed(DNS_SETTINGS_KEY);
     auto background_networking_settings_changed = changed(BACKGROUND_NETWORKING_KEY);
@@ -702,6 +707,8 @@ void Settings::replace_with_json(JsonValue const& json, PersistChange persist_ch
             observer.permission_settings_changed(name);
         if (global_privacy_control_changed)
             observer.global_privacy_control_changed();
+        if (auto_clear_browsing_data_settings_changed)
+            observer.auto_clear_browsing_data_settings_changed();
         if (crash_report_sending_changed)
             observer.crash_report_sending_changed();
         if (dns_settings_changed)
@@ -960,6 +967,7 @@ JsonValue Settings::serialize_json() const
     }
 
     settings.set(GLOBAL_PRIVACY_CONTROL_KEY, m_global_privacy_control == GlobalPrivacyControl::Yes);
+    settings.set(AUTO_CLEAR_BROWSING_DATA_INTERVAL_SECONDS_KEY, m_auto_clear_browsing_data_interval_seconds);
     settings.set(CRASH_REPORT_SENDING_KEY, crash_report_sending_to_string(m_crash_report_sending));
 
     JsonObject background_network_features;
@@ -1556,6 +1564,15 @@ void Settings::set_global_privacy_control(GlobalPrivacyControl global_privacy_co
 
     for (auto& observer : m_observers)
         observer.global_privacy_control_changed();
+}
+
+void Settings::set_auto_clear_browsing_data_interval_seconds(u64 interval_seconds)
+{
+    m_auto_clear_browsing_data_interval_seconds = interval_seconds;
+    persist_settings();
+
+    for (auto& observer : m_observers)
+        observer.auto_clear_browsing_data_settings_changed();
 }
 
 void Settings::set_crash_report_sending(CrashReportSending crash_report_sending)

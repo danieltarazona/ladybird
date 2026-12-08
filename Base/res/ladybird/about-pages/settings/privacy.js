@@ -23,6 +23,7 @@ const clearBrowsingDataSiteDataSize = document.querySelector("#clear-browsing-da
 const clearBrowsingDataTimeRange = document.querySelector("#clear-browsing-data-time-range");
 
 const globalPrivacyControlToggle = document.querySelector("#global-privacy-control-toggle");
+const autoClearBrowsingDataInterval = document.querySelector("#auto-clear-browsing-data-interval");
 
 const passkeysDescription = document.querySelector("#passkeys-description");
 const passkeysList = document.querySelector("#passkeys-list");
@@ -31,6 +32,9 @@ const passkeysShow = document.querySelector("#passkeys-show");
 function loadSettings(settings) {
     if (Object.hasOwn(settings, "globalPrivacyControl")) {
         globalPrivacyControlToggle.checked = settings.globalPrivacyControl;
+    }
+    if (Object.hasOwn(settings, "autoClearBrowsingDataIntervalSeconds")) {
+        autoClearBrowsingDataInterval.value = String(settings.autoClearBrowsingDataIntervalSeconds);
     }
 }
 
@@ -191,6 +195,10 @@ function updatePasskeys(data) {
 
 globalPrivacyControlToggle.addEventListener("change", () => {
     ladybird.sendMessage("setGlobalPrivacyControl", globalPrivacyControlToggle.checked);
+});
+
+autoClearBrowsingDataInterval.addEventListener("change", () => {
+    ladybird.sendMessage("setAutoClearBrowsingDataInterval", Number(autoClearBrowsingDataInterval.value));
 });
 
 document.addEventListener("WebUILoaded", estimateBrowsingDataSizes);

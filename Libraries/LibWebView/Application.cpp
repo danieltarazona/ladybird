@@ -164,6 +164,11 @@ struct ApplicationSettingsObserver final : public SettingsObserver {
         Application::the().global_privacy_control_changed({});
     }
 
+    virtual void auto_clear_browsing_data_settings_changed() override
+    {
+        Application::the().auto_clear_browsing_data_settings_changed({});
+    }
+
     virtual void dns_settings_changed() override
     {
         Application::request_server_manager().dns_settings_changed();
@@ -1919,6 +1924,7 @@ ErrorOr<void> Application::launch_services()
     schedule_permission_expiry();
 
     m_settings_observer = make<ApplicationSettingsObserver>();
+    schedule_auto_clear_browsing_data();
 
 #if defined(AK_OS_WINDOWS)
     m_handle_broker_server = IPC::HandleBrokerServer::create();
@@ -3329,6 +3335,54 @@ void Application::languages_changed(Badge<ApplicationSettingsObserver>)
 void Application::global_privacy_control_changed(Badge<ApplicationSettingsObserver>)
 {
     update_ui_process_loader_config();
+}
+
+void Application::auto_clear_browsing_data_settings_changed(Badge<ApplicationSettingsObserver>)
+{
+    m_next_auto_clear_browsing_data_time.clear();
+    schedule_auto_clear_browsing_data();
+}
+
+void Application::schedule_auto_clear_browsing_data()
+{
+    if (m_auto_clear_browsing_data_timer) {
+        m_auto_clear_browsing_data_timer->stop();
+        m_auto_clear_browsing_data_timer.clear();
+    }
+
+    auto interval_seconds = settings().auto_clear_browsing_data_interval_seconds();
+    if (interval_seconds == 0) {
+        m_next_auto_clear_browsing_data_time.clear();
+        return;
+    }
+
+    auto now = MonotonicTime::now();
+    auto interval = AK::Duration::from_seconds(static_cast<i64>(interval_seconds));
+    if (!m_next_auto_clear_browsing_data_time.has_value())
+        m_next_auto_clear_browsing_data_time = now + interval;
+
+    auto remaining = *m_next_auto_clear_browsing_data_time - now;
+    if (remaining <= AK::Duration::zero()) {
+        m_next_auto_clear_browsing_data_time = now + interval;
+        ClearBrowsingDataOptions options {
+            .delete_cached_files = ClearBrowsingDataOptions::Delete::Yes,
+            .delete_history = ClearBrowsingDataOptions::Delete::Yes,
+            .delete_download_history = ClearBrowsingDataOptions::Delete::Yes,
+            .delete_site_data = ClearBrowsingDataOptions::Delete::Yes,
+        };
+        clear_browsing_data(options)->when_rejected([](Error const& error) {
+            dbgln("Failed to automatically clear browsing data: {}", error);
+        });
+        remaining = interval;
+    }
+
+    // Cap single timer waits to 1 hour to avoid 32-bit millisecond overflow on multi-month/year intervals.
+    constexpr auto max_timer_wait = AK::Duration::from_seconds(3600);
+    auto wait_duration = min(remaining, max_timer_wait);
+    m_auto_clear_browsing_data_timer = Core::Timer::create_single_shot(wait_duration, [this] {
+        schedule_auto_clear_browsing_data();
+    });
+    m_auto_clear_browsing_data_timer->start();
 }
 
 void Application::update_ui_process_loader_config()

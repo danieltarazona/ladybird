@@ -217,6 +217,7 @@ public:
     virtual void autoplay_settings_changed() { }
     virtual void permission_settings_changed(Web::Permissions::PermissionName) { }
     virtual void global_privacy_control_changed() { }
+    virtual void auto_clear_browsing_data_settings_changed() { }
     virtual void crash_report_sending_changed() { }
     virtual void dns_settings_changed() { }
     virtual void config_variable_changed(ConfigVariableID) { }
@@ -251,6 +252,7 @@ struct WEBVIEW_API SettingsData {
     HashMap<Web::Permissions::PermissionName, PermissionPolicy> m_permission_policies;
 
     GlobalPrivacyControl m_global_privacy_control { GlobalPrivacyControl::No };
+    u64 m_auto_clear_browsing_data_interval_seconds { 0 };
     CrashReportSending m_crash_report_sending { CrashReportSending::AskMe };
 
     bool m_background_networking_enabled { true };
@@ -365,6 +367,9 @@ public:
 
     GlobalPrivacyControl global_privacy_control() const { return m_global_privacy_control; }
     void set_global_privacy_control(GlobalPrivacyControl);
+
+    u64 auto_clear_browsing_data_interval_seconds() const { return m_auto_clear_browsing_data_interval_seconds; }
+    void set_auto_clear_browsing_data_interval_seconds(u64);
 
     CrashReportSending crash_report_sending() const { return m_crash_report_sending; }
     void set_crash_report_sending(CrashReportSending);

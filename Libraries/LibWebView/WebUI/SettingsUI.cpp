@@ -205,6 +205,9 @@ void SettingsUI::register_interfaces()
     register_interface("setGlobalPrivacyControl"sv, [this](auto const& data) {
         set_global_privacy_control(data);
     });
+    register_interface("setAutoClearBrowsingDataInterval"sv, [this](auto const& data) {
+        set_auto_clear_browsing_data_interval(data);
+    });
     register_interface("setCrashReportSending"sv, [this](auto const& data) {
         set_crash_report_sending(data);
     });
@@ -742,6 +745,12 @@ void SettingsUI::set_global_privacy_control(JsonValue const& global_privacy_cont
         return;
 
     Application::settings().set_global_privacy_control(global_privacy_control.as_bool() ? GlobalPrivacyControl::Yes : GlobalPrivacyControl::No);
+}
+
+void SettingsUI::set_auto_clear_browsing_data_interval(JsonValue const& interval_seconds)
+{
+    if (auto seconds = interval_seconds.get_u64(); seconds.has_value())
+        Application::settings().set_auto_clear_browsing_data_interval_seconds(*seconds);
 }
 
 void SettingsUI::load_passkeys()

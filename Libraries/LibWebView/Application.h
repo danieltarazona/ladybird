@@ -188,6 +188,7 @@ public:
     void tab_settings_changed(Badge<ApplicationSettingsObserver>);
     void languages_changed(Badge<ApplicationSettingsObserver>);
     void global_privacy_control_changed(Badge<ApplicationSettingsObserver>);
+    void auto_clear_browsing_data_settings_changed(Badge<ApplicationSettingsObserver>);
 
     // The spoofing choices in effect: what every page and worker reports from its navigator.
     String user_agent_string() const;
@@ -642,6 +643,9 @@ private:
     bool m_should_exit_after_profile_coordination { false };
     bool m_browser_is_unresponsive { false };
     OwnPtr<ApplicationSettingsObserver> m_settings_observer;
+    void schedule_auto_clear_browsing_data();
+    RefPtr<Core::Timer> m_auto_clear_browsing_data_timer;
+    Optional<MonotonicTime> m_next_auto_clear_browsing_data_time;
     OwnPtr<ApplicationPermissionManagerObserver> m_permission_manager_observer;
     RefPtr<Core::Timer> m_permission_expiry_timer;
 
