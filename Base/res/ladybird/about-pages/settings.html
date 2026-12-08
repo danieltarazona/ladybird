@@ -1457,6 +1457,32 @@
                         </div>
                     </div>
                 </div>
+
+                <h3 class="card-title">Backup and transfer</h3>
+                <div class="card">
+                    <div class="card-body">
+                        <div class="card-group inline-container control-row">
+                            <label for="permissions-export">
+                                Export or import permissions
+                                <p class="description">
+                                    Save or restore your Autoplay, Camera, Location, Microphone, and Notifications
+                                    policies and site exceptions as JSON.
+                                </p>
+                            </label>
+                            <div class="setting-controls">
+                                <button id="permissions-export" class="secondary-button">Export…</button>
+                                <button id="permissions-import" class="secondary-button">Import…</button>
+                                <input
+                                    id="permissions-import-file"
+                                    type="file"
+                                    accept="application/json,.json"
+                                    class="hidden"
+                                />
+                            </div>
+                        </div>
+                        <p id="permissions-transfer-status" class="card-group description hidden" role="status"></p>
+                    </div>
+                </div>
             </div>
             <div class="tab-panel" id="tab-blocking" data-title="Content blocking">
                 <div class="card card-body">

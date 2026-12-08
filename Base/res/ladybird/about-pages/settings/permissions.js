@@ -8,6 +8,10 @@ const siteSettingsInput = document.querySelector("#site-settings-input");
 const siteSettingsDecision = document.querySelector("#site-settings-decision");
 const siteSettingsRemoveAll = document.querySelector("#site-settings-remove-all");
 const siteSettingsTitle = document.querySelector("#site-settings-title");
+const permissionsExport = document.querySelector("#permissions-export");
+const permissionsImport = document.querySelector("#permissions-import");
+const permissionsImportFile = document.querySelector("#permissions-import-file");
+const permissionsTransferStatus = document.querySelector("#permissions-transfer-status");
 
 const PERMISSION_POLICIES = [
     { value: "allow", label: "Allow" },
@@ -199,6 +203,124 @@ siteSettingsClose.addEventListener("click", () => {
 
 siteSettingsRemoveAll.addEventListener("click", () => {
     ladybird.sendMessage("removeAllSiteSettingFilters", { setting: CURRENT_SETTING });
+});
+
+function showTransferStatus(message) {
+    permissionsTransferStatus.textContent = message;
+    permissionsTransferStatus.classList.remove("hidden");
+}
+
+function validPoliciesForSetting(setting) {
+    if (setting === "autoplay") {
+        return new Set(SITE_SETTINGS.autoplay.policies.map(entry => entry.value));
+    }
+    return new Set(["ask", "block"]);
+}
+
+function validFilterPoliciesForSetting(setting) {
+    return new Set(SITE_SETTINGS[setting].policies.map(entry => entry.value));
+}
+
+function exportPermissions() {
+    const permissions = {};
+    for (const setting of Object.keys(SITE_SETTINGS)) {
+        const current = SETTINGS[setting];
+        if (!current) {
+            continue;
+        }
+        permissions[setting] = {
+            policy: current.policy,
+            siteFilters: (current.siteFilters ?? [])
+                .filter(site => validFilterPoliciesForSetting(setting).has(site.policy))
+                .map(site => ({
+                    filter: site.filter,
+                    policy: site.policy,
+                })),
+        };
+    }
+
+    const payload = JSON.stringify({ version: 1, permissions }, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ladybird-permissions.json";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    showTransferStatus("Permissions exported to ladybird-permissions.json.");
+}
+
+async function importPermissions(file) {
+    try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || typeof parsed !== "object" || !parsed.permissions || typeof parsed.permissions !== "object") {
+            showTransferStatus("Could not import permissions: invalid JSON format.");
+            return;
+        }
+
+        let importedCount = 0;
+        for (const setting of Object.keys(SITE_SETTINGS)) {
+            const entry = parsed.permissions[setting];
+            if (!entry || typeof entry !== "object") {
+                continue;
+            }
+
+            const validPolicies = validPoliciesForSetting(setting);
+            if (typeof entry.policy === "string" && validPolicies.has(entry.policy)) {
+                ladybird.sendMessage("setSiteSettingPolicy", {
+                    setting,
+                    policy: entry.policy,
+                });
+                importedCount++;
+            }
+
+            if (Array.isArray(entry.siteFilters)) {
+                ladybird.sendMessage("removeAllSiteSettingFilters", { setting });
+                const validFilterPolicies = validFilterPoliciesForSetting(setting);
+                for (const site of entry.siteFilters) {
+                    if (!site || typeof site.filter !== "string" || typeof site.policy !== "string") {
+                        continue;
+                    }
+                    if (!validFilterPolicies.has(site.policy)) {
+                        continue;
+                    }
+                    const url = URL.parse(site.filter);
+                    if (!url || url.origin === "null") {
+                        continue;
+                    }
+                    ladybird.sendMessage("addSiteSettingFilter", {
+                        setting,
+                        filter: url.origin,
+                        policy: site.policy,
+                    });
+                }
+            }
+        }
+
+        if (importedCount === 0) {
+            showTransferStatus("No valid permission entries were found in the selected file.");
+            return;
+        }
+
+        showTransferStatus("Permissions imported successfully.");
+    } catch {
+        showTransferStatus("Could not import permissions: failed to parse JSON file.");
+    }
+}
+
+permissionsExport.addEventListener("click", exportPermissions);
+
+permissionsImport.addEventListener("click", () => {
+    permissionsImportFile.value = "";
+    permissionsImportFile.click();
+});
+
+permissionsImportFile.addEventListener("change", () => {
+    const file = permissionsImportFile.files?.[0];
+    if (file) {
+        importPermissions(file);
+    }
 });
 
 for (const setting of Object.keys(SITE_SETTINGS)) {
